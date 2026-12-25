@@ -1,4 +1,5 @@
 import { parseContact } from './contact';
+import { withCors } from './cors';
 import { respond, type ResponseBody } from './respond';
 
 const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data'];
@@ -16,13 +17,14 @@ export default {
     if (pathname !== '/contact') {
       return new Response('Not found', { status: 404 });
     }
-    if (request.method !== 'POST') {
-      return new Response('Method not allowed', {
-        status: 405,
-        headers: { Allow: 'POST' },
-      });
-    }
-    return handleContact(request, env);
+    const response =
+      request.method === 'POST'
+        ? await handleContact(request, env)
+        : new Response('Method not allowed', {
+            status: 405,
+            headers: { Allow: 'POST' },
+          });
+    return withCors(request, env, response);
   },
 } satisfies ExportedHandler<Env>;
 

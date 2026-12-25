@@ -5,7 +5,10 @@
   "compatibility_date": "2026-12-15",
   "observability": { "enabled": true },
   "vars": {
-    // Origin of the site the form lives on. Plain form posts are redirected here.
+    // Origin of the site the form lives on. Plain form posts are redirected here,
+    // and its scripts can read the JSON responses.
     "SITE_URL": "https://joshmrtn.com",
+    // Other origins whose scripts can read the JSON responses.
+    "EXTRA_ORIGINS": ["http://localhost:3001"],
   },
 }
