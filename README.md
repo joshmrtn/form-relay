@@ -4,13 +4,35 @@ A small Cloudflare Worker that receives contact form submissions from a static
 site and passes them on. It is built for a site hosted on GitHub Pages, where
 there is no server to post a form to.
 
-> **Status:** early scaffold. `POST /contact` answers `501 Not Implemented`
-> until the handler is written.
+> **Status:** in progress. `POST /contact` validates submissions but does not
+> deliver them anywhere yet, so don't point a live form at it.
+
+## `POST /contact`
+
+Send the form as `application/x-www-form-urlencoded` or `multipart/form-data`.
+Values are trimmed before they are checked.
+
+| Field     | Rules                                         |
+| --------- | --------------------------------------------- |
+| `name`    | Required, up to 100 characters, a single line |
+| `email`   | Required, up to 254 characters, `x@y.z` shape |
+| `message` | Required, up to 5,000 characters              |
+| `website` | Honeypot: hide it from people, leave it empty |
+
+Responses are JSON:
+
+| Status | Body                                            | When                           |
+| ------ | ----------------------------------------------- | ------------------------------ |
+| `200`  | `{"ok":true}`                                   | Accepted, or honeypot filled   |
+| `400`  | `{"ok":false,"error":"bad_request"}`            | The form can't be parsed       |
+| `415`  | `{"ok":false,"error":"unsupported_media_type"}` | The body isn't a form          |
+| `422`  | `{"ok":false,"errors":{"email":"invalid"}}`     | One or more fields are invalid |
+
+Each field in `errors` has one code: `required`, `too_long` or `invalid`.
 
 ## Planned behavior
 
-- `POST /contact` accepts a name, email address and message, validates them, and
-  checks a honeypot field and a Cloudflare Turnstile token.
+- `POST /contact` also checks a Cloudflare Turnstile token.
 - It answers in two ways: JSON for pages that submit with `fetch`, and a `303`
   redirect back to the site for plain HTML form posts, so visitors never land on
   a third-party page.
