@@ -11,5 +11,14 @@
     // Other origins whose scripts can read the JSON responses.
     "EXTRA_ORIGINS": ["http://localhost:3001"],
   },
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      // Any whole number that no other rate limiter on your account uses.
+      "namespace_id": "1001",
+      // Posts allowed per IP address. The period must be 10 or 60 seconds.
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
   "secrets": { "required": ["TURNSTILE_SECRET"] },
 }

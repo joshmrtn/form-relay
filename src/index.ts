@@ -33,6 +33,15 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
   const reply = (status: number, body: ResponseBody) =>
     respond(request, env.SITE_URL, status, body);
 
+  // Cloudflare always sets this header, and clients can't override it.
+  const ip = request.headers.get('CF-Connecting-IP');
+
+  // Checked before reading the body, so a flood costs as little as possible.
+  const { success: withinLimit } = await env.RATE_LIMITER.limit({
+    key: ip ?? 'unknown',
+  });
+  if (!withinLimit) return reply(429, { ok: false, error: 'rate_limited' });
+
   const contentType = request.headers.get('Content-Type') ?? '';
   const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase() ?? '';
   if (!FORM_TYPES.includes(mediaType)) {
@@ -55,11 +64,7 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
   if (result.kind === 'spam') return reply(200, { ok: true });
 
   // Checked last, so a mistake in the form doesn't use up the token.
-  const verdict = await verifyTurnstile(
-    form,
-    env.TURNSTILE_SECRET,
-    request.headers.get('CF-Connecting-IP')
-  );
+  const verdict = await verifyTurnstile(form, env.TURNSTILE_SECRET, ip);
   if (verdict === 'rejected') {
     return reply(403, { ok: false, error: 'turnstile_failed' });
   }

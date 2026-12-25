@@ -6,6 +6,9 @@ const THANKS_PATH = '/contact/thanks';
 // element with CSS `:target`, so the error shows without JavaScript.
 const ERROR_PATH = '/contact#form-error';
 
+// The longest period a Workers rate limit can have, so it's always enough.
+const RETRY_AFTER_SECONDS = '60';
+
 export type ResponseBody =
   | { ok: true }
   | { ok: false; error: string }
@@ -24,7 +27,11 @@ export function respond(
   status: number,
   body: ResponseBody
 ): Response {
-  if (wantsJson(request)) return Response.json(body, { status });
+  if (wantsJson(request)) {
+    const res = Response.json(body, { status });
+    if (status === 429) res.headers.set('Retry-After', RETRY_AFTER_SECONDS);
+    return res;
+  }
 
   const path = body.ok ? THANKS_PATH : ERROR_PATH;
   return new Response(null, {
