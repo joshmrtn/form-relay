@@ -1,4 +1,5 @@
 import { parseContact } from './contact';
+import { respond, type ResponseBody } from './respond';
 
 const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data'];
 
@@ -9,7 +10,7 @@ const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data'];
  * Submissions are validated but not delivered anywhere yet.
  */
 export default {
-  async fetch(request): Promise<Response> {
+  async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url);
 
     if (pathname !== '/contact') {
@@ -21,32 +22,32 @@ export default {
         headers: { Allow: 'POST' },
       });
     }
-    return handleContact(request);
+    return handleContact(request, env);
   },
 } satisfies ExportedHandler<Env>;
 
-async function handleContact(request: Request): Promise<Response> {
+async function handleContact(request: Request, env: Env): Promise<Response> {
+  const reply = (status: number, body: ResponseBody) =>
+    respond(request, env.SITE_URL, status, body);
+
   const contentType = request.headers.get('Content-Type') ?? '';
   const mediaType = contentType.split(';', 1)[0]?.trim().toLowerCase() ?? '';
   if (!FORM_TYPES.includes(mediaType)) {
-    return Response.json(
-      { ok: false, error: 'unsupported_media_type' },
-      { status: 415 }
-    );
+    return reply(415, { ok: false, error: 'unsupported_media_type' });
   }
 
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return Response.json({ ok: false, error: 'bad_request' }, { status: 400 });
+    return reply(400, { ok: false, error: 'bad_request' });
   }
 
   const result = parseContact(form);
   if (result.kind === 'invalid') {
-    return Response.json({ ok: false, errors: result.errors }, { status: 422 });
+    return reply(422, { ok: false, errors: result.errors });
   }
 
   // Spam gets the same answer as a real message, so bots can't tell.
-  return Response.json({ ok: true });
+  return reply(200, { ok: true });
 }
