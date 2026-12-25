@@ -2,15 +2,15 @@ import { readBody } from './body';
 import { parseContact } from './contact';
 import { withCors } from './cors';
 import { respond, type ResponseBody } from './respond';
+import { configuredSinks, deliver } from './sinks';
+import { createSubmission } from './submission';
 import { verifyTurnstile } from './turnstile';
 
 const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data'];
 
 /**
  * form-relay: receives contact form submissions from a static site and
- * passes them on (by email for now).
- *
- * Submissions are validated but not delivered anywhere yet.
+ * passes them on to one or more sinks.
  */
 export default {
   async fetch(request, env): Promise<Response> {
@@ -75,5 +75,13 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
   }
 
   // Accepts `unavailable` too: a Cloudflare outage shouldn't lose messages.
+  const submission = createSubmission(
+    result.contact,
+    env.SITE_URL,
+    verdict === 'verified'
+  );
+  if (!(await deliver(submission, configuredSinks(env)))) {
+    return reply(502, { ok: false, error: 'delivery_failed' });
+  }
   return reply(200, { ok: true });
 }
