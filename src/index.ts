@@ -1,3 +1,4 @@
+import { readBody } from './body';
 import { parseContact } from './contact';
 import { withCors } from './cors';
 import { respond, type ResponseBody } from './respond';
@@ -50,7 +51,11 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
 
   let form: FormData;
   try {
-    form = await request.formData();
+    const body = await readBody(request, env.MAX_BODY_BYTES);
+    if (!body) return reply(413, { ok: false, error: 'too_large' });
+    form = await new Response(body, {
+      headers: { 'Content-Type': contentType },
+    }).formData();
   } catch {
     return reply(400, { ok: false, error: 'bad_request' });
   }

@@ -54,6 +54,7 @@ doesn't support.
 | `200`  | `{"ok":true}`                                   | Accepted, or honeypot filled               |
 | `400`  | `{"ok":false,"error":"bad_request"}`            | The form can't be parsed                   |
 | `403`  | `{"ok":false,"error":"turnstile_failed"}`       | The Turnstile token is missing or rejected |
+| `413`  | `{"ok":false,"error":"too_large"}`              | The request body is over the size limit    |
 | `415`  | `{"ok":false,"error":"unsupported_media_type"}` | The body isn't a form                      |
 | `422`  | `{"ok":false,"errors":{"email":"invalid"}}`     | One or more fields are invalid             |
 | `429`  | `{"ok":false,"error":"rate_limited"}`           | Too many posts from this IP address        |
@@ -90,9 +91,12 @@ Set these under `vars` in `wrangler.jsonc`, then run `pnpm cf-typegen`:
 - `EXTRA_ORIGINS`: a list of other origins whose scripts can read the JSON
   responses, such as a local development server. Each must match exactly,
   including the scheme and port, with no trailing slash.
+- `MAX_BODY_BYTES`: the largest request body accepted, 65536 (64 KB) by default.
+  The longest valid form needs about 50,000 bytes when URL-encoded, because
+  characters in some languages take up 9 bytes each.
 
-This controls who can read responses, not who can send a form, so it doesn't
-stop spam.
+These origins control who can read responses, not who can send a form, so they
+don't stop spam.
 
 `ratelimits` in the same file sets how many posts each IP address can make, 10
 per minute by default. Every post counts, including ones with mistakes. The
