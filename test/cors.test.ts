@@ -1,11 +1,15 @@
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { uniqueIp } from './ip';
 import { mockSiteverify, passes } from './siteverify';
 
 const siteOrigin = new URL(env.SITE_URL).origin;
 
 function send(origin?: string, init: RequestInit = {}): Promise<Response> {
-  const headers = new Headers({ Accept: 'application/json' });
+  const headers = new Headers({
+    Accept: 'application/json',
+    'CF-Connecting-IP': uniqueIp(),
+  });
   if (origin !== undefined) headers.set('Origin', origin);
   return exports.default.fetch('https://form-relay.test/contact', {
     method: 'POST',

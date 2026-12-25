@@ -56,6 +56,7 @@ doesn't support.
 | `403`  | `{"ok":false,"error":"turnstile_failed"}`       | The Turnstile token is missing or rejected |
 | `415`  | `{"ok":false,"error":"unsupported_media_type"}` | The body isn't a form                      |
 | `422`  | `{"ok":false,"errors":{"email":"invalid"}}`     | One or more fields are invalid             |
+| `429`  | `{"ok":false,"error":"rate_limited"}`           | Too many posts from this IP address        |
 
 Each field in `errors` has one code: `required`, `too_long` or `invalid`.
 
@@ -92,6 +93,12 @@ Set these under `vars` in `wrangler.jsonc`, then run `pnpm cf-typegen`:
 
 This controls who can read responses, not who can send a form, so it doesn't
 stop spam.
+
+`ratelimits` in the same file sets how many posts each IP address can make, 10
+per minute by default. Every post counts, including ones with mistakes. The
+period must be 10 or 60 seconds. Cloudflare counts approximately, and separately
+in each of its locations, so this slows down a noisy sender but isn't an exact
+cap.
 
 `TURNSTILE_SECRET` is the secret key of your Turnstile widget. Set it with
 `pnpm exec wrangler secret put TURNSTILE_SECRET`.

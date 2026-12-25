@@ -1,5 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { uniqueIp } from './ip';
 import { failsWith, mockSiteverify, passes } from './siteverify';
 
 const valid = {
@@ -16,7 +17,7 @@ function send(
   return exports.default.fetch('https://form-relay.test/contact', {
     method: 'POST',
     body: new URLSearchParams(fields),
-    headers,
+    headers: { 'CF-Connecting-IP': uniqueIp(), ...headers },
     redirect: 'manual',
   });
 }
