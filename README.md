@@ -5,9 +5,7 @@ site and passes them on. It is built for a site hosted on GitHub Pages, where
 there is no server to post a form to.
 
 > **Status:** in progress. `POST /contact` validates submissions but does not
-> deliver them anywhere yet, so don't point a live form at it. Browsers also
-> can't read its JSON responses from another site yet, because it sends no CORS
-> headers.
+> deliver them anywhere yet, so don't point a live form at it.
 
 ## `POST /contact`
 
@@ -38,6 +36,11 @@ const result = await res.json();
 
 Leave `Content-Type` unset: the browser fills it in for `FormData`.
 
+Only pages on an allowed origin can read the response (see
+[Configuration](#configuration)). Don't add custom headers or send a JSON body:
+browsers would then send a CORS preflight request first, which the Worker
+doesn't support.
+
 | Status | Body                                            | When                           |
 | ------ | ----------------------------------------------- | ------------------------------ |
 | `200`  | `{"ok":true}`                                   | Accepted, or honeypot filled   |
@@ -66,8 +69,17 @@ and show it with CSS, so it works without JavaScript:
 
 ## Configuration
 
-`SITE_URL` in `wrangler.jsonc` is the origin of the site the form lives on, such
-as `https://example.com`. Change it to use the Worker with another site.
+Set these under `vars` in `wrangler.jsonc`, then run `pnpm cf-typegen`:
+
+- `SITE_URL`: the origin of the site the form lives on, such as
+  `https://example.com`. Redirects go there, and its scripts can read the JSON
+  responses.
+- `EXTRA_ORIGINS`: a list of other origins whose scripts can read the JSON
+  responses, such as a local development server. Each must match exactly,
+  including the scheme and port, with no trailing slash.
+
+This controls who can read responses, not who can send a form, so it doesn't
+stop spam.
 
 ## Planned behavior
 
