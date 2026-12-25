@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "form-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-15",
+  "observability": { "enabled": true },
+}
