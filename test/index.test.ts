@@ -1,5 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockSiteverify, passes } from './siteverify';
 
 const url = 'https://form-relay.test';
 
@@ -7,6 +8,7 @@ const valid = {
   name: 'Ada Lovelace',
   email: 'ada@example.com',
   message: 'Hello!',
+  'cf-turnstile-response': 'token',
 };
 
 function multipart(fields: Record<string, string>): FormData {
@@ -30,6 +32,9 @@ function post(
 const json = { Accept: 'application/json' };
 
 describe('form-relay', () => {
+  beforeEach(() => void mockSiteverify(passes));
+  afterEach(() => vi.restoreAllMocks());
+
   it('returns 404 for unknown paths', async () => {
     const res = await exports.default.fetch(`${url}/nope`);
     expect(res.status).toBe(404);
