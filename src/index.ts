@@ -1,6 +1,7 @@
 import { parseContact } from './contact';
 import { withCors } from './cors';
 import { respond, type ResponseBody } from './respond';
+import { verifyTurnstile } from './turnstile';
 
 const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data'];
 
@@ -51,5 +52,18 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
   }
 
   // Spam gets the same answer as a real message, so bots can't tell.
+  if (result.kind === 'spam') return reply(200, { ok: true });
+
+  // Checked last, so a mistake in the form doesn't use up the token.
+  const verdict = await verifyTurnstile(
+    form,
+    env.TURNSTILE_SECRET,
+    request.headers.get('CF-Connecting-IP')
+  );
+  if (verdict === 'rejected') {
+    return reply(403, { ok: false, error: 'turnstile_failed' });
+  }
+
+  // Accepts `unavailable` too: a Cloudflare outage shouldn't lose messages.
   return reply(200, { ok: true });
 }

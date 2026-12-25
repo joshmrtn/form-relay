@@ -1,5 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockSiteverify, passes } from './siteverify';
 
 const siteOrigin = new URL(env.SITE_URL).origin;
 
@@ -12,6 +13,7 @@ function send(origin?: string, init: RequestInit = {}): Promise<Response> {
       name: 'Ada',
       email: 'ada@example.com',
       message: 'Hello!',
+      'cf-turnstile-response': 'token',
     }),
     headers,
     ...init,
@@ -19,6 +21,9 @@ function send(origin?: string, init: RequestInit = {}): Promise<Response> {
 }
 
 describe('CORS', () => {
+  beforeEach(() => void mockSiteverify(passes));
+  afterEach(() => vi.restoreAllMocks());
+
   it.each([siteOrigin, ...env.EXTRA_ORIGINS])('allows %s', async (origin) => {
     const res = await send(origin);
     expect(res.status).toBe(200);

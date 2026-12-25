@@ -19,6 +19,14 @@ Values are trimmed before they are checked.
 | `message` | Required, up to 5,000 characters              |
 | `website` | Honeypot: hide it from people, leave it empty |
 
+The form also needs a [Turnstile](https://developers.cloudflare.com/turnstile/)
+widget, which adds its token as `cf-turnstile-response`. Turnstile needs
+JavaScript, so show visitors without it another way to get in touch, for example
+in a `<noscript>` element.
+
+If Cloudflare can't be reached to check a token, the message is accepted anyway,
+so an outage doesn't lose messages.
+
 ### JSON responses
 
 Requests that send `Accept: application/json` get JSON. `fetch` does **not**
@@ -41,25 +49,29 @@ Only pages on an allowed origin can read the response (see
 browsers would then send a CORS preflight request first, which the Worker
 doesn't support.
 
-| Status | Body                                            | When                           |
-| ------ | ----------------------------------------------- | ------------------------------ |
-| `200`  | `{"ok":true}`                                   | Accepted, or honeypot filled   |
-| `400`  | `{"ok":false,"error":"bad_request"}`            | The form can't be parsed       |
-| `415`  | `{"ok":false,"error":"unsupported_media_type"}` | The body isn't a form          |
-| `422`  | `{"ok":false,"errors":{"email":"invalid"}}`     | One or more fields are invalid |
+| Status | Body                                            | When                                       |
+| ------ | ----------------------------------------------- | ------------------------------------------ |
+| `200`  | `{"ok":true}`                                   | Accepted, or honeypot filled               |
+| `400`  | `{"ok":false,"error":"bad_request"}`            | The form can't be parsed                   |
+| `403`  | `{"ok":false,"error":"turnstile_failed"}`       | The Turnstile token is missing or rejected |
+| `415`  | `{"ok":false,"error":"unsupported_media_type"}` | The body isn't a form                      |
+| `422`  | `{"ok":false,"errors":{"email":"invalid"}}`     | One or more fields are invalid             |
 
 Each field in `errors` has one code: `required`, `too_long` or `invalid`.
 
+A token works once. After a `403`, call `turnstile.reset()` before the visitor
+tries again. A `422` doesn't use up the token.
+
 ### Redirects
 
-Any other request, such as a plain HTML form post without JavaScript, gets a
-`303` redirect to the site set by `SITE_URL`:
+Any other request, such as a plain HTML form post when the page's own script
+didn't load, gets a `303` redirect to the site set by `SITE_URL`:
 
 - Accepted, or honeypot filled: `/contact/thanks`
 - Any error: `/contact#form-error`
 
 The site provides both pages. Give a hidden error message the id `form-error`
-and show it with CSS, so it works without JavaScript:
+and show it with CSS, so it doesn't depend on a script:
 
 ```css
 #form-error:not(:target) {
@@ -81,9 +93,11 @@ Set these under `vars` in `wrangler.jsonc`, then run `pnpm cf-typegen`:
 This controls who can read responses, not who can send a form, so it doesn't
 stop spam.
 
+`TURNSTILE_SECRET` is the secret key of your Turnstile widget. Set it with
+`pnpm exec wrangler secret put TURNSTILE_SECRET`.
+
 ## Planned behavior
 
-- `POST /contact` also checks a Cloudflare Turnstile token.
 - Each submission is normalized into one documented JSON shape and handed to one
   or more "sinks". The first sink sends an email; others (such as storage for a
   CRM) can be added without changing the site.
@@ -99,6 +113,7 @@ stop spam.
 
 ```sh
 pnpm install
+cp .dev.vars.example .dev.vars
 pnpm dev          # local server on http://localhost:8787
 pnpm test         # tests run inside the Workers runtime (Vitest)
 pnpm typecheck
@@ -118,8 +133,9 @@ pnpm deploy
 ```
 
 Secrets are set with `pnpm exec wrangler secret put <NAME>` and are never
-committed. For local development, put them in a `.dev.vars` file, which is
-ignored by git.
+committed. For local development they go in `.dev.vars`, which is ignored by
+git. `.dev.vars.example` has a public Turnstile test key that accepts every
+token. Its matching site key is `1x00000000000000000000AA`.
 
 ## Contributing
 

@@ -11,4 +11,5 @@
     // Other origins whose scripts can read the JSON responses.
     "EXTRA_ORIGINS": ["http://localhost:3001"],
   },
+  "secrets": { "required": ["TURNSTILE_SECRET"] },
 }
