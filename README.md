@@ -188,10 +188,19 @@ committed). After changing `wrangler.jsonc`, regenerate them with
 
 ## Deploying
 
+Create a
+[Turnstile widget](https://developers.cloudflare.com/turnstile/get-started/) for
+your site's hostname, then set its secret key before the first deploy. When
+Wrangler offers to create the Worker, say yes.
+
 ```sh
 pnpm exec wrangler login
-pnpm deploy
+pnpm exec wrangler secret put TURNSTILE_SECRET
+pnpm run deploy
 ```
+
+Use `pnpm run deploy`, not `pnpm deploy`, which is a different, built-in pnpm
+command.
 
 Secrets are set with `pnpm exec wrangler secret put <NAME>` and are never
 committed. For local development they go in `.dev.vars`, which is ignored by
