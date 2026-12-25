@@ -122,6 +122,8 @@ The only sink so far is a log for local development, turned on by
   on.
 - The visitor's IP address is used for rate limiting and sent to Turnstile. It
   isn't part of the submission.
+- Cloudflare's request logs are turned off (`invocation_logs` in
+  `wrangler.jsonc`), because they include headers with the visitor's IP address.
 - Turnstile runs in the visitor's browser and is provided by Cloudflare.
 
 A site that uses form-relay should have a privacy policy that covers this,

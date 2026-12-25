@@ -3,7 +3,11 @@
   "name": "form-relay",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-15",
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true,
+    // Request logs include headers, and so the visitor's IP address.
+    "logs": { "invocation_logs": false },
+  },
   "vars": {
     // Origin of the site the form lives on. Plain form posts are redirected here,
     // and its scripts can read the JSON responses.
