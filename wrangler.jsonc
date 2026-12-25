@@ -4,4 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-15",
   "observability": { "enabled": true },
+  "vars": {
+    // Origin of the site the form lives on. Plain form posts are redirected here.
+    "SITE_URL": "https://joshmrtn.com",
+  },
 }

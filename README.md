@@ -5,7 +5,9 @@ site and passes them on. It is built for a site hosted on GitHub Pages, where
 there is no server to post a form to.
 
 > **Status:** in progress. `POST /contact` validates submissions but does not
-> deliver them anywhere yet, so don't point a live form at it.
+> deliver them anywhere yet, so don't point a live form at it. Browsers also
+> can't read its JSON responses from another site yet, because it sends no CORS
+> headers.
 
 ## `POST /contact`
 
@@ -19,7 +21,22 @@ Values are trimmed before they are checked.
 | `message` | Required, up to 5,000 characters              |
 | `website` | Honeypot: hide it from people, leave it empty |
 
-Responses are JSON:
+### JSON responses
+
+Requests that send `Accept: application/json` get JSON. `fetch` does **not**
+send that header by default, so set it yourself, or you will get a redirect
+instead:
+
+```js
+const res = await fetch('https://<your-worker>/contact', {
+  method: 'POST',
+  headers: { Accept: 'application/json' },
+  body: new FormData(form),
+});
+const result = await res.json();
+```
+
+Leave `Content-Type` unset: the browser fills it in for `FormData`.
 
 | Status | Body                                            | When                           |
 | ------ | ----------------------------------------------- | ------------------------------ |
@@ -30,12 +47,31 @@ Responses are JSON:
 
 Each field in `errors` has one code: `required`, `too_long` or `invalid`.
 
+### Redirects
+
+Any other request, such as a plain HTML form post without JavaScript, gets a
+`303` redirect to the site set by `SITE_URL`:
+
+- Accepted, or honeypot filled: `/contact/thanks`
+- Any error: `/contact#form-error`
+
+The site provides both pages. Give a hidden error message the id `form-error`
+and show it with CSS, so it works without JavaScript:
+
+```css
+#form-error:not(:target) {
+  display: none;
+}
+```
+
+## Configuration
+
+`SITE_URL` in `wrangler.jsonc` is the origin of the site the form lives on, such
+as `https://example.com`. Change it to use the Worker with another site.
+
 ## Planned behavior
 
 - `POST /contact` also checks a Cloudflare Turnstile token.
-- It answers in two ways: JSON for pages that submit with `fetch`, and a `303`
-  redirect back to the site for plain HTML form posts, so visitors never land on
-  a third-party page.
 - Each submission is normalized into one documented JSON shape and handed to one
   or more "sinks". The first sink sends an email; others (such as storage for a
   CRM) can be added without changing the site.
