@@ -1,3 +1,6 @@
 # Copy this file to .dev.vars for local development.
 # This is a public Cloudflare test key that accepts every token.
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# Prints every submission to the console.
+LOG_SUBMISSIONS=true

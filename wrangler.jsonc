@@ -13,6 +13,9 @@
     // Largest request body accepted, in bytes. The longest valid form needs
     // about 50,000 when URL-encoded.
     "MAX_BODY_BYTES": 65536,
+    // "true" prints every submission to the console. Leave it off here: it's
+    // for local development, and would put personal data in Cloudflare's logs.
+    "LOG_SUBMISSIONS": "false",
   },
   "ratelimits": [
     {

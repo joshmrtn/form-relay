@@ -4,8 +4,8 @@ A small Cloudflare Worker that receives contact form submissions from a static
 site and passes them on. It is built for a site hosted on GitHub Pages, where
 there is no server to post a form to.
 
-> **Status:** in progress. `POST /contact` validates submissions but does not
-> deliver them anywhere yet, so don't point a live form at it.
+> **Status:** in progress. `POST /contact` works, but the only sink so far is a
+> log for local development, so don't point a live form at it.
 
 ## `POST /contact`
 
@@ -51,25 +51,26 @@ doesn't support.
 
 | Status | Body                                            | When                                       |
 | ------ | ----------------------------------------------- | ------------------------------------------ |
-| `200`  | `{"ok":true}`                                   | Accepted, or honeypot filled               |
+| `200`  | `{"ok":true}`                                   | Delivered, or honeypot filled              |
 | `400`  | `{"ok":false,"error":"bad_request"}`            | The form can't be parsed                   |
 | `403`  | `{"ok":false,"error":"turnstile_failed"}`       | The Turnstile token is missing or rejected |
 | `413`  | `{"ok":false,"error":"too_large"}`              | The request body is over the size limit    |
 | `415`  | `{"ok":false,"error":"unsupported_media_type"}` | The body isn't a form                      |
 | `422`  | `{"ok":false,"errors":{"email":"invalid"}}`     | One or more fields are invalid             |
 | `429`  | `{"ok":false,"error":"rate_limited"}`           | Too many posts from this IP address        |
+| `502`  | `{"ok":false,"error":"delivery_failed"}`        | The message couldn't be delivered          |
 
 Each field in `errors` has one code: `required`, `too_long` or `invalid`.
 
-A token works once. After a `403`, call `turnstile.reset()` before the visitor
-tries again. A `422` doesn't use up the token.
+A token works once. After a `403` or `502`, call `turnstile.reset()` before the
+visitor tries again. A `422` doesn't use up the token.
 
 ### Redirects
 
 Any other request, such as a plain HTML form post when the page's own script
 didn't load, gets a `303` redirect to the site set by `SITE_URL`:
 
-- Accepted, or honeypot filled: `/contact/thanks`
+- Delivered, or honeypot filled: `/contact/thanks`
 - Any error: `/contact#form-error`
 
 The site provides both pages. Give a hidden error message the id `form-error`
@@ -80,6 +81,51 @@ and show it with CSS, so it doesn't depend on a script:
   display: none;
 }
 ```
+
+## Submissions
+
+Each accepted form becomes one JSON object:
+
+```json
+{
+  "id": "0b0e6a4e-3c1f-4c55-9d5e-2f6f3b8f7a10",
+  "received_at": "2026-01-31T09:30:00.000Z",
+  "source": "https://example.com",
+  "name": "Ada Lovelace",
+  "email": "ada@example.com",
+  "message": "Hello!",
+  "turnstile_verified": true
+}
+```
+
+- `received_at` is in UTC.
+- `source` is the origin of `SITE_URL`.
+- `turnstile_verified` is `false` when Cloudflare couldn't be reached to check
+  the token.
+
+### Sinks
+
+A sink is somewhere submissions are sent. Every configured sink gets every
+submission. If at least one delivers it, the visitor sees a success. If they all
+fail, or none are configured, the visitor gets an error and can try again.
+
+To add one, implement `Sink` in `src/sinks.ts` and return it from
+`configuredSinks`.
+
+The only sink so far is a log for local development, turned on by
+`LOG_SUBMISSIONS`.
+
+## Privacy
+
+- Name, email address and message go to the configured sinks. The Worker doesn't
+  store them, and leaves them out of its own logs unless `LOG_SUBMISSIONS` is
+  on.
+- The visitor's IP address is used for rate limiting and sent to Turnstile. It
+  isn't part of the submission.
+- Turnstile runs in the visitor's browser and is provided by Cloudflare.
+
+A site that uses form-relay should have a privacy policy that covers this,
+including where its sinks send messages and how long they are kept.
 
 ## Configuration
 
@@ -94,6 +140,9 @@ Set these under `vars` in `wrangler.jsonc`, then run `pnpm cf-typegen`:
 - `MAX_BODY_BYTES`: the largest request body accepted, 65536 (64 KB) by default.
   The longest valid form needs about 50,000 bytes when URL-encoded, because
   characters in some languages take up 9 bytes each.
+- `LOG_SUBMISSIONS`: `"true"` prints every submission to the console. Only use
+  it for local development: on a deployed Worker it would put personal data in
+  Cloudflare's logs.
 
 These origins control who can read responses, not who can send a form, so they
 don't stop spam.
@@ -109,9 +158,8 @@ cap.
 
 ## Planned behavior
 
-- Each submission is normalized into one documented JSON shape and handed to one
-  or more "sinks". The first sink sends an email; others (such as storage for a
-  CRM) can be added without changing the site.
+- A sink that sends each submission by email. Others, such as storage for a CRM,
+  can be added later without changing the site.
 
 ## Requirements
 
