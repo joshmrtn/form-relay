@@ -10,7 +10,12 @@ export default defineConfig({
       wrangler: { configPath: './wrangler.jsonc' },
       remoteBindings: false,
       miniflare: {
-        bindings: { TURNSTILE_SECRET: 'test-secret', LOG_SUBMISSIONS: 'true' },
+        bindings: {
+          TURNSTILE_SECRET: 'test-secret',
+          LOG_SUBMISSIONS: 'true',
+          // Off, whatever .dev.vars says. The email tests use their own.
+          EMAIL_TO: '',
+        },
         ratelimits: {
           RATE_LIMITER: {
             namespace_id: '1001',

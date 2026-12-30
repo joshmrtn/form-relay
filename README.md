@@ -4,8 +4,7 @@ A small Cloudflare Worker that receives contact form submissions from a static
 site and passes them on. It is built for a site hosted on GitHub Pages, where
 there is no server to post a form to.
 
-> **Status:** in progress. `POST /contact` works, but the only sink so far is a
-> log for local development, so don't point a live form at it.
+Each message is emailed to you, and replying to it writes to the visitor.
 
 ## `POST /contact`
 
@@ -112,8 +111,13 @@ fail, or none are configured, the visitor gets an error and can try again.
 To add one, implement `Sink` in `src/sinks.ts` and return it from
 `configuredSinks`.
 
-The only sink so far is a log for local development, turned on by
-`LOG_SUBMISSIONS`.
+- **Email** sends each submission to `EMAIL_TO` as plain text, using
+  Cloudflare's
+  [Email Service](https://developers.cloudflare.com/email-service/). Replies go
+  to the visitor. The email has a warning if Turnstile couldn't check the
+  message.
+- **Log** prints submissions to the console, for local development. Turn it on
+  with `LOG_SUBMISSIONS`.
 
 ## Privacy
 
@@ -142,6 +146,8 @@ Set these under `vars` in `wrangler.jsonc`, then run `pnpm cf-typegen`:
 - `MAX_BODY_BYTES`: the largest request body accepted, 65536 (64 KB) by default.
   The longest valid form needs about 50,000 bytes when URL-encoded, because
   characters in some languages take up 9 bytes each.
+- `EMAIL_FROM`: the address emails are sent from. Its domain must be set up for
+  Email Sending, but the mailbox doesn't have to exist.
 - `LOG_SUBMISSIONS`: `"true"` prints every submission to the console. Only use
   it for local development: on a deployed Worker it would put personal data in
   Cloudflare's logs.
@@ -158,10 +164,8 @@ cap.
 `TURNSTILE_SECRET` is the secret key of your Turnstile widget. Set it with
 `pnpm exec wrangler secret put TURNSTILE_SECRET`.
 
-## Planned behavior
-
-- A sink that sends each submission by email. Others, such as storage for a CRM,
-  can be added later without changing the site.
+`EMAIL_TO` is the address that receives the emails. It is a secret too, which
+keeps it out of the repo. Set it with `pnpm exec wrangler secret put EMAIL_TO`.
 
 ## Requirements
 
@@ -190,12 +194,21 @@ committed). After changing `wrangler.jsonc`, regenerate them with
 
 Create a
 [Turnstile widget](https://developers.cloudflare.com/turnstile/get-started/) for
-your site's hostname, then set its secret key before the first deploy. When
-Wrangler offers to create the Worker, say yes.
+your site's hostname. Then set up email in the Cloudflare dashboard, under
+**Compute > Email Service**:
+
+- Add the address that should receive messages as a destination address, and
+  click the link in the email you get. Sending to a verified address is free.
+- Onboard the domain of `EMAIL_FROM` for Email Sending. It must use Cloudflare's
+  DNS.
+
+Set both secrets before the first deploy. When Wrangler offers to create the
+Worker, say yes.
 
 ```sh
 pnpm exec wrangler login
 pnpm exec wrangler secret put TURNSTILE_SECRET
+pnpm exec wrangler secret put EMAIL_TO
 pnpm run deploy
 ```
 
