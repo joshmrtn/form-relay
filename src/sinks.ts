@@ -1,3 +1,4 @@
+import { emailSink } from './email';
 import type { Submission } from './submission';
 
 /** Somewhere submissions are sent, such as an inbox. */
@@ -20,6 +21,9 @@ const logSink: Sink = {
 
 export function configuredSinks(env: Env): Sink[] {
   const sinks: Sink[] = [];
+  if (env.EMAIL_TO) {
+    sinks.push(emailSink(env.EMAIL, env.EMAIL_FROM, env.EMAIL_TO));
+  }
   const logSubmissions: string = env.LOG_SUBMISSIONS;
   if (logSubmissions === 'true') sinks.push(logSink);
   return sinks;

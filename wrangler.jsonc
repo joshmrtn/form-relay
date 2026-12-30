@@ -17,10 +17,13 @@
     // Largest request body accepted, in bytes. The longest valid form needs
     // about 50,000 when URL-encoded.
     "MAX_BODY_BYTES": 65536,
+    // Sender of the emails. Its domain must be set up for Email Sending.
+    "EMAIL_FROM": "contact@joshmrtn.com",
     // "true" prints every submission to the console. Leave it off here: it's
     // for local development, and would put personal data in Cloudflare's logs.
     "LOG_SUBMISSIONS": "false",
   },
+  "send_email": [{ "name": "EMAIL" }],
   "ratelimits": [
     {
       "name": "RATE_LIMITER",
@@ -30,5 +33,5 @@
       "simple": { "limit": 10, "period": 60 },
     },
   ],
-  "secrets": { "required": ["TURNSTILE_SECRET"] },
+  "secrets": { "required": ["TURNSTILE_SECRET", "EMAIL_TO"] },
 }

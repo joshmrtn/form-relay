@@ -2,5 +2,8 @@
 # This is a public Cloudflare test key that accepts every token.
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 
+# Emails are only simulated locally, so any address works.
+EMAIL_TO=you@example.com
+
 # Prints every submission to the console.
 LOG_SUBMISSIONS=true
